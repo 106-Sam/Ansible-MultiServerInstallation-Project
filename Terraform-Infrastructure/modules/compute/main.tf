@@ -30,5 +30,37 @@ resource "aws_instance" "ansible-server"{
     tags = {
         Name = each.value.name
     }
+}
 
+resource "null_resource" "configure_ansible_master"{
+  depends_on = [aws_instance.ansible-server]
+
+  connection {
+    type = "ssh"
+    user = "ubuntu"
+    private_key = file("~/.ssh/Kali.pem")
+    host = aws_instance.ansible-server["master"].public_ip
+  }
+  
+  provisioner "file" {
+    source = "~/.ssh/Kali.pem"
+    destination = "/home/ubuntu/.ssh/Kali.pem"
+  }
+
+  provisioner "remote-exec" {
+    inline = [ 
+      
+      "sudo apt update -y",
+      "sudo apt install software-properties-common -y",
+      "sudo add-apt-repository --yes --update pp:ansible/ansible",
+      "sudo apt install ansible -y",
+      "sudo mkdir -p /etc/ansible",
+      "sudo chown -R $USER:$USER /etc/ansible",
+
+      "ssh-keygen -t rsa -f /home/ubuntu/.ssh/ansible_key -N '' -C 'ansible'",
+      "chmod 400 /home/ubuntu/.ssh/Kali.pem"
+
+     ]
+    
+  }
 }
