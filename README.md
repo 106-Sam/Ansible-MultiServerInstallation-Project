@@ -1,5 +1,9 @@
 # Ansible-MultiServerInstallation-Project
 
+Automated AWS infrastructure provisioning using modular Terraform to spin up an **Ansible Control Node (Master)** and **two Managed Nodes (Ubuntu & RHEL)** with passwordless SSH and an auto-generated Ansible inventory.
+
+> **Project Status:** `Terraform-Infrastructure/` is complete. Ansible playbooks (`Ansible/`) are currently in progress.
+
 *Task: Ansible – Nginx Installation on Multiple OS*
 
 🔹 Configure 3 servers: 1 Ansible Master and 2 Worker Nodes.
@@ -12,14 +16,6 @@
 
 *Expected Outcome:* Install Nginx on both workers using a single playbook.
 
----
-
-
-# Ansible Multi-Server Installation Project — Terraform Infrastructure
-
-Automated AWS infrastructure provisioning using modular Terraform to spin up an **Ansible Control Node (Master)** and **two Managed Nodes (Ubuntu & RHEL)** with passwordless SSH and an auto-generated Ansible inventory.
-
-> **Project Status:** `Terraform-Infrastructure/` is complete. Ansible playbooks (`Ansible/`) are currently in progress.
 
 ---
 
