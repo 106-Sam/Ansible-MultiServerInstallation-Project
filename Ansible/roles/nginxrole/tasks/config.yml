@@ -11,3 +11,9 @@
     dest=/usr/share/nginx/html/index.html
   become: true
   when: ansible_os_family == "RedHat"
+
+- name: starting the service
+  service: 
+    name: nginx
+    state: started
+    enabled: true
