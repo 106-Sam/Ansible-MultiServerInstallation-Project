@@ -1,0 +1,4 @@
+- name: MultiServer Nginx Installation
+  hosts: linux
+  roles: 
+      - nginxrole

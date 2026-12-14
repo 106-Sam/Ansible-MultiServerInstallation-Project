@@ -1,0 +1,13 @@
+- name: installing nginx server on debian
+  apt: 
+    name: nginx
+    state: present
+  become: true
+  when: ansible_os_family == "Debian"
+
+- name: installing nginx server on RedHat
+  yum: 
+    name: nginx
+    state: present
+  become: true 
+  when: ansible_os_family == "RedHat"

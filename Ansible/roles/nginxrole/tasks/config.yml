@@ -1,0 +1,12 @@
+- name: update the index.html file
+  copy: 
+    src=index.html
+    dest=/var/www/html/index.html
+  become: true
+  when: ansible_os_family == "Debian"
+
+- name: update the index1.html file
+  copy: 
+    src=index1.html
+    dest=/usr/share/nginx/html/index.html
+  when: ansible_os_family == "RedHat"
