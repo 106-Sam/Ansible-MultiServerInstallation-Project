@@ -9,4 +9,5 @@
   copy: 
     src=index1.html
     dest=/usr/share/nginx/html/index.html
+  become: true
   when: ansible_os_family == "RedHat"
