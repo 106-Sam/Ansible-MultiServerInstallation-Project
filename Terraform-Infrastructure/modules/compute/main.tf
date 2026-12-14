@@ -2,16 +2,16 @@ locals {
   ansible_instances = {
     master = {
       name               = "ansible-master"
-      ami_id             = var.ami_id[0]
+      ami_id             = var.ami_id[0]    # ubuntu
       security_group_ids = [var.ansible_sg_id]
     }
     worknode1 = {
       name               = "worknode-1"
-      ami_id             = var.ami_id[1]
+      ami_id             = var.ami_id[0] # ubuntu
       security_group_ids = [var.worknode_sg_id]
     }
     worknode2 = {
-      name               = "worknode-2"
+      name               = "worknode-2"  # RHEL
       ami_id             = var.ami_id[1]
       security_group_ids = [var.worknode_sg_id]
     }
@@ -52,14 +52,15 @@ resource "null_resource" "configure_ansible_master"{
       
       "sudo apt update -y",
       "sudo apt install software-properties-common -y",
-      "sudo add-apt-repository --yes --update pp:ansible/ansible",
+      "sudo add-apt-repository --yes --update ppa:ansible/ansible",
       "sudo apt install ansible -y",
       "sudo mkdir -p /etc/ansible",
       "sudo chown -R $USER:$USER /etc/ansible",
 
       "ssh-keygen -t rsa -f /home/ubuntu/.ssh/ansible_key -N '' -C 'ansible'",
-      "chmod 400 /home/ubuntu/.ssh/Kali.pem"
+      "chmod 400 /home/ubuntu/.ssh/Kali.pem",
 
+      "sudo hostnamectl set-hostname master"
      ]
     
   }
