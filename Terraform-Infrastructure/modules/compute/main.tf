@@ -68,7 +68,7 @@ resource "null_resource" "configure_ansible_master"{
 
       "git clone https://github.com/106-Sam/Ansible-MultiServerInstallation-Project.git",
       "cd Ansible-MultiServerInstallation-Project/Ansible",
-      "echo '[linux]\ndebian-node ansible_host=${aws_instance.ansible-server["worknode1"].private_ip} ansible_user=ubuntu\nrhel-node ansible_host=${aws_instance.ansible-server["worknode2"].private_ip } ansible_user=ec2-user' > inventory.ini",
+      "printf '[linux]\\ndebian-node ansible_host=${aws_instance.ansible-server["worknode1"].private_ip} ansible_user=ubuntu\\nrhel-node ansible_host=${aws_instance.ansible-server["worknode2"].private_ip} ansible_user=ec2-user\\n' > inventory.ini",
       "ansible-playbook site.yml"
      ]
     

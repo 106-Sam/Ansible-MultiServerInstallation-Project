@@ -1,31 +1,17 @@
 # Ansible Multi-Server Installation Project (AWS + Terraform + Ansible)
 
-Automated provisioning of a multi-server AWS infrastructure using modular **Terraform**, designed to bootstrap an **Ansible Control Node (Master)** and two **Worker Nodes** for multi-server configuration management.
-
-🔹 Configure 3 servers: 1 Ansible Master and 2 Worker Nodes.
-
-🔹 Use Ubuntu on one worker and Red Hat Linux on the other.
-
-🔹 Write a single Ansible playbook to install Nginx on both workers.
-
-🔹 Verify Nginx installation and service status.
-
-*Expected Outcome:* Install Nginx on both workers using a single playbook.
-
+End-to-end automated provisioning and configuration of a multi-OS AWS infrastructure using modular **Terraform** and **Ansible**. Running a single `terraform apply` provisions the VPC, Security Groups, and three EC2 instances (an Ubuntu Ansible Master, an Ubuntu Worker Node, and a RHEL Worker Node), configures passwordless SSH between them, dynamically generates the Ansible inventory, and deploys **Nginx** with OS-specific web pages across both Linux distributions.
 
 ## Project Status
 
 | Phase | Component | Status |
 | :--- | :--- | :--- |
 | **Phase 1** | AWS Infrastructure & Ansible Master Bootstrapping (Terraform) | Completed |
-| **Phase 2** | Ansible Inventory, Passwordless SSH & Multi-Server Playbooks | In Progress |
-*Task: Ansible – Nginx Installation on Multiple OS*
-
----
+| **Phase 2** | Passwordless SSH, Dynamic Inventory & Multi-OS Nginx Role (Ansible) | Completed |
 
 ## Architecture Overview
 
-Running this Terraform configuration provisions the following AWS resources in `ap-southeast-2` (Sydney) by default:
+Running this project provisions the following AWS resources in `ap-southeast-2` (Sydney) by default:
 
 * **Networking (`modules/vpc`):**
   * Custom VPC (`ansible-vpc` — `10.0.0.0/16`)
@@ -34,37 +20,49 @@ Running this Terraform configuration provisions the following AWS resources in `
 * **Security Groups (`modules/security_group`):**
   * `ansible-sg` (Master Node): Allows inbound SSH (`TCP 22`) from `anywhere_cidr` and all outbound traffic.
   * `worknode-sg` (Worker Nodes): Allows inbound SSH (`TCP 22`) **only from `ansible-sg`**, inbound HTTP (`TCP 80`) from `anywhere_cidr`, and all outbound traffic.
-* **Compute & Bootstrapping (`modules/compute`):**
+* **Compute & Automated Provisioning (`modules/compute`):**
   * **1x Ansible Master** (`ansible-master` — `t3.micro`, Ubuntu, attached to `ansible-sg`)
-  * **2x Worker Nodes** (`worknode-1`, `worknode-2` — `t3.micro`, attached to `worknode-sg`)
-  * **Automated Master Provisioning (`null_resource`):** Connects via SSH to `ansible-master`, installs Ansible via PPA, sets up `/etc/ansible`, copies the EC2 `.pem` key, and generates a dedicated RSA key pair (`/home/ubuntu/.ssh/ansible_key`) for Ansible communication.
-
----
+  * **1x Debian/Ubuntu Worker** (`worknode-1` — `t3.micro`, Ubuntu, attached to `worknode-sg`)
+  * **1x RedHat/RHEL Worker** (`worknode-2` — `t3.micro`, RHEL, attached to `worknode-sg`)
+  * **End-to-End Bootstrapping (`null_resource`):** Connects via SSH to `ansible-master`, installs Ansible via PPA, generates `/home/ubuntu/.ssh/id_rsa`, distributes the public key to both worker nodes via `ssh-copy-id`, clones this repository, generates `Ansible/inventory.ini` with the private IPs of both worker nodes, and executes `ansible-playbook site.yml`.
+* **Ansible Multi-OS Role (`Ansible/roles/nginxrole`):**
+  * **OS-Aware Installation (`tasks/install.yml`):** Uses `apt` for `Debian` family (`worknode-1`) and `yum` for `RedHat` family (`worknode-2`) to install Nginx.
+  * **OS-Aware Configuration (`tasks/config.yml`):** Deploys `index.html` to `/var/www/html/index.html` on Debian/Ubuntu, deploys `index1.html` to `/usr/share/nginx/html/index.html` on RedHat/RHEL, and starts/enables the `nginx` service.
 
 ## Project Structure
 
 ```text
 Ansible-MultiServerInstallation-Project/
-├── main.tf                     # Root provider, S3 backend & module calls
-├── variable.tf                 # Root input variable declarations
-├── output.tf                   # Root outputs (VPC ID, Subnet ID, EC2 details)
-├── terraform.tfvars            # Environment-specific variable values
-└── modules/
-    ├── vpc/
-    │   ├── main.tf             # VPC, Subnet, IGW, Route Table & Association
-    │   ├── variable.tf
-    │   └── output.tf
-    ├── security_group/
-    │   ├── main.tf             # ansible-sg and worknode-sg rules
-    │   ├── variable.tf
-    │   └── output.tf
-    └── compute/
-        ├── main.tf             # EC2 instances (for_each) & Ansible master provisioner
-        ├── variable.tf
-        └── output.tf
+├── main.tf                             # Root provider, S3 backend & module calls
+├── variable.tf                         # Root input variable declarations
+├── output.tf                           # Root outputs (VPC ID, Subnet ID, EC2 details)
+├── terraform.tfvars                    # Environment-specific variable values
+├── modules/
+│   ├── vpc/
+│   │   ├── main.tf                     # VPC, Subnet, IGW, Route Table & Association
+│   │   ├── variable.tf
+│   │   └── output.tf
+│   ├── security_group/
+│   │   ├── main.tf                     # ansible-sg and worknode-sg rules
+│   │   ├── variable.tf
+│   │   └── output.tf
+│   └── compute/
+│       ├── main.tf                     # EC2 instances (for_each) & end-to-end provisioner
+│       ├── variable.tf
+│       └── output.tf
+└── Ansible/
+    ├── ansible.cfg                     # Inventory path, roles path & SSH key config
+    ├── inventory.ini                   # Auto-generated during terraform apply
+    ├── site.yml                        # Main playbook invoking nginxrole
+    ├── index.html                      # Custom Nginx page for Debian/Ubuntu
+    ├── index1.html                     # Custom Nginx page for RHEL
+    └── roles/
+        └── nginxrole/
+            └── tasks/
+                ├── main.yml            # Entry point (includes install.yml & config.yml)
+                ├── install.yml         # Conditional apt / yum Nginx installation
+                └── config.yml          # Conditional HTML copy & Nginx service startup
 ```
-
----
 
 ## Prerequisites
 
@@ -75,11 +73,9 @@ Before you start, make sure you have:
 * **AWS CLI v2** installed — [Install AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
 * An **EC2 Key Pair** in your target AWS region.
 
----
-
 ## Step-by-Step Setup (For First-Time Visitors)
 
-Follow every step below to adapt this repository to your own AWS account.
+Follow every step below to adapt and run this project in your own AWS account.
 
 ### 1. Clone the Repository
 
@@ -112,6 +108,7 @@ Default output format [None]: json
 By default, `main.tf` stores state in an S3 bucket (`3-tier-app132`). Since S3 bucket names are globally unique, you **must** choose one of these two options:
 
 * **Option A — Use your own S3 bucket:** Create an S3 bucket in your AWS account and update `main.tf`:
+
   ```hcl
   terraform {
     backend "s3" {
@@ -121,6 +118,7 @@ By default, `main.tf` stores state in an S3 bucket (`3-tier-app132`). Since S3 b
     }
   }
   ```
+
 * **Option B — Use local state (quickest for testing):** Comment out or delete the entire `terraform { backend "s3" { ... } }` block in `main.tf`.
 
 ### 4. Set Up the SSH Key Pair
@@ -130,16 +128,19 @@ The compute module (`modules/compute/main.tf`) expects an AWS EC2 Key Pair named
 * **Option A — Match the default name:**
   1. Create an EC2 Key Pair named `Kali` in AWS (`ap-southeast-2`) and download `Kali.pem`.
   2. Move it to `~/.ssh/` and restrict permissions:
+
      ```bash
      mv /path/to/Kali.pem ~/.ssh/Kali.pem
      chmod 400 ~/.ssh/Kali.pem
      ```
+
 * **Option B — Use your own key pair name:**
-  Update the key name and path in `modules/compute/main.tf` in **all four places**:
+  Update the key name and path in `modules/compute/main.tf` in **all five places**:
   * `key_name = "<YOUR_KEY_NAME>"` (inside `aws_instance.ansible-server`)
   * `private_key = file("~/.ssh/<YOUR_KEY>.pem")` (inside `connection`)
   * `source = "~/.ssh/<YOUR_KEY>.pem"` and `destination = "/home/ubuntu/.ssh/<YOUR_KEY>.pem"` (inside `provisioner "file"`)
   * `chmod 400 /home/ubuntu/.ssh/<YOUR_KEY>.pem` (inside `provisioner "remote-exec"`)
+  * `ssh-add ~/.ssh/<YOUR_KEY>.pem` (inside `provisioner "remote-exec"`)
 
 ### 5. Review and Update `terraform.tfvars`
 
@@ -153,9 +154,9 @@ Update `terraform.tfvars` to match your setup:
 | `vpc_cidr` | `"10.0.0.0/16"` | Keep as default or adjust if needed. |
 | `ansible_sb_cidr` | `"10.0.1.0/24"` | Must fall within `vpc_cidr`. |
 | `anywhere_cidr` | `["0.0.0.0/0"]` | For better security, restrict SSH to your IP (e.g., `["<YOUR_PUBLIC_IP>/32"]`). |
-| `ami_id` | `["ami-0b987af074c2b722b", "ami-0b533647b383f15d4"]` | **Region-specific.** If you change `aws_region`, replace both IDs with valid AMIs for your region. **`ami_id[0]` must be an Ubuntu AMI** (the provisioner connects as `ubuntu` and uses `apt`). `ami_id[1]` is used for `worknode-1` and `worknode-2`. |
+| `ami_id` | `["ami-0b987af074c2b722b", "ami-0b533647b383f15d4"]` | **Region-specific.** If you change `aws_region`, replace both IDs with valid AMIs for your region. **`ami_id[0]` must be an Ubuntu AMI** (used for `ansible-master` and `worknode-1`, connects as `ubuntu`). **`ami_id[1]` must be a RHEL AMI** (used for `worknode-2`, connects as `ec2-user`). |
 
-### 6. Deploy the Infrastructure
+### 6. Deploy Everything (Terraform + Ansible)
 
 Initialize Terraform, validate the configuration, preview the plan, and apply:
 
@@ -163,12 +164,10 @@ Initialize Terraform, validate the configuration, preview the plan, and apply:
 terraform init
 terraform validate
 terraform plan
-terraform apply 
+terraform apply
 ```
 
-Type `yes` when prompted. Terraform will create the VPC, security groups, and all three EC2 instances, then automatically install Ansible on `ansible-master`.
-
----
+Type `yes` when prompted. Terraform will create the AWS infrastructure, bootstrap `ansible-master`, set up passwordless SSH to both worker nodes, generate `Ansible/inventory.ini`, and automatically run `ansible-playbook site.yml`.
 
 ## Expected Outputs
 
@@ -184,43 +183,40 @@ You can view these outputs anytime with:
 terraform output
 ```
 
----
+## Verify the Deployment
 
-## Verify the Ansible Master Setup
+### 1. Check the Nginx Web Servers in Your Browser
 
-SSH into `ansible-master` using the public IP from the Terraform output:
+Grab the `public_ip` values for `worknode1` and `worknode2` from `terraform output` and open them in your browser:
+
+* **Debian/Ubuntu Worker (`http://<WORKNODE1_PUBLIC_IP>`):**
+  Displays: `The nginx server based on Debian Ubuntu Machines`
+* **RHEL Worker (`http://<WORKNODE2_PUBLIC_IP>`):**
+  Displays: `The nginx server based on RHEL`
+
+### 2. Inspect or Re-run Ansible from the Master Node (Optional)
+
+SSH into `ansible-master` using its public IP:
 
 ```bash
 ssh -i ~/.ssh/Kali.pem ubuntu@<ANSIBLE_MASTER_PUBLIC_IP>
 ```
 
-Confirm Ansible and the generated SSH keys are ready:
+Navigate to the Ansible directory to inspect the generated inventory or re-run the playbook:
 
 ```bash
-ansible --version
-ls -la /etc/ansible
-ls -la ~/.ssh/
+cd ~/Ansible-MultiServerInstallation-Project/Ansible
+cat inventory.ini
+ansible -m ping linux
+ansible-playbook site.yml
 ```
-
-You should see Ansible installed, `/etc/ansible` owned by `ubuntu`, and both `Kali.pem` and `ansible_key` / `ansible_key.pub` inside `~/.ssh/`.
-
----
-
-## Phase 2: Ansible Configuration (Coming Soon)
-
-The next phase of this project will add:
-* Dynamic/static Ansible inventory setup for `worknode-1` and `worknode-2`
-* Passwordless SSH distribution from `ansible-master` to worker nodes
-* Automated multi-server installation playbooks (packages, web servers, and service configuration)
-
----
 
 ## Cleanup
 
 To avoid ongoing AWS charges when you are done testing, destroy all resources created by Terraform:
 
 ```bash
-terraform destroy --auto-approve
+terraform destroy
 ```
 
 Type `yes` when prompted to confirm deletion.
