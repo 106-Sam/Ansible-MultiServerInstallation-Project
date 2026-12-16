@@ -2,6 +2,8 @@
 
 End-to-end automated provisioning and configuration of a multi-OS AWS infrastructure using modular **Terraform** and **Ansible**. Running a single `terraform apply` provisions the VPC, Security Groups, and three EC2 instances (an Ubuntu Ansible Master, an Ubuntu Worker Node, and a RHEL Worker Node), configures passwordless SSH between them, dynamically generates the Ansible inventory, and deploys **Nginx** with OS-specific web pages across both Linux distributions.
 
+Youtube Execution Demo - [click here](https://youtu.be/1IOdVOo-qOE)
+
 ## Project Status
 
 | Phase | Component | Status |
