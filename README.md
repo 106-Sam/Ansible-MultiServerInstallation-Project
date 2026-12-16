@@ -11,6 +11,8 @@ End-to-end automated provisioning and configuration of a multi-OS AWS infrastruc
 
 ## Architecture Overview
 
+![alt text](Screenshots/architecture-diagram.png)
+
 Running this project provisions the following AWS resources in `ap-southeast-2` (Sydney) by default:
 
 * **Networking (`modules/vpc`):**
@@ -191,8 +193,14 @@ Grab the `public_ip` values for `worknode1` and `worknode2` from `terraform outp
 
 * **Debian/Ubuntu Worker (`http://<WORKNODE1_PUBLIC_IP>`):**
   Displays: `The nginx server based on Debian Ubuntu Machines`
+
+  ![alt text](Screenshots/image.png)
+
+
 * **RHEL Worker (`http://<WORKNODE2_PUBLIC_IP>`):**
-  Displays: `The nginx server based on RHEL`
+  Displays: `The nginx server based on RHEL`|
+
+  ![alt text](Screenshots/image-1.png)
 
 ### 2. Inspect or Re-run Ansible from the Master Node (Optional)
 
