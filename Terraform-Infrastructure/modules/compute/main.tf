@@ -57,10 +57,19 @@ resource "null_resource" "configure_ansible_master"{
       "sudo mkdir -p /etc/ansible",
       "sudo chown -R $USER:$USER /etc/ansible",
 
-      "ssh-keygen -t rsa -f /home/ubuntu/.ssh/ansible_key -N '' -C 'ansible'",
+      "ssh-keygen -t rsa -f /home/ubuntu/.ssh/id_rsa -N '' -C 'ansible'",
       "chmod 400 /home/ubuntu/.ssh/Kali.pem",
 
-      "sudo hostnamectl set-hostname master"
+      "sudo hostnamectl set-hostname master",
+      "eval \"$(ssh-agent -s)\"",
+      "ssh-add ~/.ssh/Kali.pem",
+      "ssh-copy-id -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa ubuntu@${aws_instance.ansible-server["worknode1"].private_ip}",
+      "ssh-copy-id -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa ec2-user@${aws_instance.ansible-server["worknode2"].private_ip}",
+
+      "git clone https://github.com/106-Sam/Ansible-MultiServerInstallation-Project.git",
+      "cd Ansible-MultiServerInstallation-Project/Ansible",
+      "echo '[linux]\ndebian-node ansible_host=${aws_instance.ansible-server["worknode1"].private_ip} ansible_user=ubuntu\nrhel-node ansible_host=${aws_instance.ansible-server["worknode2"].private_ip } ansible_user=ec2-user' > inventory.ini",
+      "ansible-playbook site.yml"
      ]
     
   }
